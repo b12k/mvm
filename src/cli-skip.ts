@@ -1,45 +1,40 @@
 #!/usr/bin/env node
-import { cwd, exit } from 'node:process';
-import { resolve } from 'node:path';
 import { program } from 'commander';
+import path from 'node:path';
 
-import { SkipConfig, skip } from './skip';
-import { getRepoRootPath, readLocalPackageJson, logJson } from './utils';
+import { getRepoRootPath } from './git';
+import { logJson } from './log';
+import { readPackageJson } from './package-json';
+import { skip } from './skip';
+
+interface SkipOptions {
+  name?: string;
+  root?: string;
+  silent?: boolean;
+  verbose?: boolean;
+  workspace?: string;
+}
 
 const args = program
-  .option(
-    '-n, --name <name>',
-    'dependency / package name (like in package.json)',
-  )
-  .option(
-    '-w, --workspace <path>',
-    'absolute path to the monorepo root directory',
-  )
-  .option(
-    '-r, --root <path>',
-    'absolute path to the monorepo workspace directory',
-  )
+  .option('-n, --name <name>', 'dependency / package name (like in package.json)')
+  .option('-w, --workspace <path>', 'path to the workspace directory')
+  .option('-r, --root <path>', 'path to the monorepo root directory')
   .option('-s, --silent', 'mute output to console')
   .option('-v, --verbose', 'enable debug output')
-  .helpOption('-h, --help', 'display this help')
   .parse()
-  .opts<Partial<SkipConfig> & { verbose: boolean; silent: boolean }>();
+  .opts<SkipOptions>();
 
-const config: SkipConfig = {
-  name: args.name || readLocalPackageJson().name,
-  root: (args.root && resolve(args.root)) || getRepoRootPath(),
-  workspace: resolve(args.workspace || cwd()),
+const name = args.name ?? readPackageJson('package.json').name;
+if (!name) program.error('Specify --name or set it in package.json.');
+
+const shouldSkip = skip({
   log: args.verbose ? logJson : undefined,
-};
+  name,
+  root: args.root ? path.resolve(args.root) : getRepoRootPath(),
+  workspace: path.resolve(args.workspace ?? process.cwd()),
+});
 
-const isSilent = args.silent || args.verbose;
-
-if (skip(config)) {
-  // eslint-disable-next-line no-console
-  if (!isSilent) console.log('[mvm-skip] skip');
-  exit();
-} else {
-  // eslint-disable-next-line no-console
-  if (!isSilent) console.log('[mvm-skip] continue');
-  exit(1);
+if (!args.silent && !args.verbose) {
+  process.stdout.write(`[mvm-skip] ${shouldSkip ? 'skip' : 'continue'}\n`);
 }
+process.exitCode = shouldSkip ? 0 : 1;

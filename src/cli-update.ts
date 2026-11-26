@@ -1,30 +1,35 @@
 #!/usr/bin/env node
 import { program } from 'commander';
-import { resolve } from 'node:path';
+import path from 'node:path';
 
-import { getRepoRootPath, readLocalPackageJson, logJson } from './utils';
-import { UpdateConfig, update } from './update';
+import { getRepoRootPath } from './git';
+import { logJson } from './log';
+import { readPackageJson } from './package-json';
+import { update } from './update';
+
+interface UpdateOptions {
+  name?: string;
+  root?: string;
+  verbose?: boolean;
+  version?: string;
+}
 
 const args = program
-  .option(
-    '-n, --name <name>',
-    'dependency / package name (like in package.json)',
-  )
-  .option(
-    '-v, --version <version>',
-    'dependency / package version (like in package.json)',
-  )
-  .option('-r, --root <path>', 'absolute path to the monorepo root directory')
-  .option('-v, --verbose', 'enable debug output')
-  .helpOption('-h, --help', 'display this help')
+  .option('-n, --name <name>', 'dependency / package name (like in package.json)')
+  .option('-v, --version <version>', 'dependency / package version (like in package.json)')
+  .option('-r, --root <path>', 'path to the monorepo root directory')
+  .option('--verbose', 'enable debug output')
   .parse()
-  .opts<Partial<UpdateConfig> & { verbose: boolean }>();
+  .opts<UpdateOptions>();
 
-const config: UpdateConfig = {
-  name: args.name || readLocalPackageJson().name,
-  root: (args.root && resolve(args.root)) || getRepoRootPath(),
-  version: args.version || readLocalPackageJson().version,
+const packageJson = args.name && args.version ? undefined : readPackageJson('package.json');
+const name = args.name ?? packageJson?.name;
+const version = args.version ?? packageJson?.version;
+if (!name || !version) program.error('Specify --name and --version or set them in package.json.');
+
+update({
   log: args.verbose ? logJson : undefined,
-};
-
-update(config);
+  name,
+  root: args.root ? path.resolve(args.root) : getRepoRootPath(),
+  version,
+});

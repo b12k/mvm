@@ -1,72 +1,52 @@
-import { execSync } from 'node:child_process';
+import path from 'node:path';
+import { rcompare, valid } from 'semver';
 
-import { Logger, doNothing, toSemver } from './utils';
+import type { Logger } from './log';
+
+import { runGit } from './git';
 
 export interface SkipConfig {
-  log?: Logger;
+  log?: Logger | undefined;
   name: string;
   root: string;
   workspace: string;
 }
 
-export const skip = (config: SkipConfig) => {
-  const { name, workspace, root, log = doNothing as Logger } = config;
+export function skip(config: SkipConfig) {
+  const { log, name, root, workspace } = config;
+  log?.({ config });
 
-  log({ config });
+  const workspacePath = path.relative(root, workspace);
+  if (path.isAbsolute(workspacePath) || workspacePath === '..' || workspacePath.startsWith(`..${path.sep}`)) {
+    throw new Error('The workspace must be inside the monorepo root.');
+  }
 
-  const relatedTags = execSync('git tag')
-    .toString()
+  const prefix = `${name}-v`;
+  const releases = runGit(['tag', '--list'], root)
     .split('\n')
-    .filter((tag) => tag.match(new RegExp(`${name}-v\\d+.\\d+.\\d+$`)));
-
-  if (relatedTags.length === 0) {
-    log({ message: 'no related tags found', skip: false });
+    .flatMap((tag) => {
+      if (!tag.startsWith(prefix)) return [];
+      const version = tag.slice(prefix.length);
+      return valid(version) === version && !version.includes('-') ? [{ tag, version }] : [];
+    });
+  const [latest] = releases.toSorted((first, second) => rcompare(first.version, second.version));
+  if (!latest) {
+    log?.({ message: 'no related tags found', skip: false });
     return false;
   }
 
-  const latestVersion = toSemver(
-    relatedTags.map((tag) => tag.replace(name, '')),
-  )[0];
+  const workspaceName = workspacePath.split(path.sep).join('/');
+  log?.({ latestTag: latest.tag, latestVersion: latest.version, workspaceName });
 
-  if (!latestVersion) {
-    log({ message: 'no latest version found', skip: false });
-    return false;
-  }
-
-  log({ latestVersion });
-
-  const latestTag = relatedTags.find((tag) => tag.includes(latestVersion));
-
-  if (!latestTag) {
-    log({ message: 'no latest tag found', skip: false });
-    return false;
-  }
-
-  log({ latestTag });
-
-  const workspaceName = workspace
-    .toLowerCase()
-    .replace(root.toLowerCase(), '')
-    .replaceAll('\\', '/')
-    .slice(1);
-
-  log({ workspaceName });
-
-  const touchedFiles = execSync(`git diff --name-only ${latestTag}..HEAD`)
-    .toString()
-    .split('\n')
-    .filter((file) => Boolean(file) && file.includes(`${workspaceName}/`));
+  const touchedFiles = runGit(['diff', '--name-only', '--no-renames', '-z', `${latest.tag}..HEAD`, '--'], root)
+    .split('\0')
+    .filter((file) => file !== '' && (workspaceName === '' || file.startsWith(`${workspaceName}/`)));
 
   if (touchedFiles.length > 0) {
-    log({
-      message: 'files touched since last release',
-      touchedFiles,
-      skip: false,
-    });
+    log?.({ message: 'files touched since last release', skip: false, touchedFiles });
     return false;
   }
 
-  log({ message: 'no files touched since last release', skip: true });
-
+  log?.({ message: 'no files touched since last release', skip: true });
   return true;
-};
+}

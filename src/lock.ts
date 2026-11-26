@@ -1,3 +1,3 @@
-export const lock = () => {
-  // To be implemented
-};
+export function lock(): void {
+  // Reserved no-op kept for existing CLI and API callers.
+}
