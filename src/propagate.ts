@@ -12,7 +12,12 @@ import {
   readPackageJson,
 } from './package-json';
 
-async function propagate(name?: string, version?: string) {
+interface PropagateConfig {
+  name?: string | undefined;
+  version?: string | undefined;
+}
+
+async function propagate({ name, version }: PropagateConfig = {}) {
   const packageDir = process.cwd();
   const manifests = await listPackageManifests(getRepoRootPath(packageDir));
   const selectedManifest =
