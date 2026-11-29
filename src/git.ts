@@ -1,5 +1,6 @@
 /* oxlint-disable node/no-sync -- The checks use a single Git commit as their comparison point. */
 import { execFile, execFileSync, spawnSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { rcompare, valid } from 'semver';
@@ -15,7 +16,7 @@ function runGit(args: Array<string>, cwd?: string) {
 }
 
 function checkHasGitChanges({ name, packageDir, root }: GitChangeParams) {
-  const workspacePath = path.relative(root, packageDir);
+  const workspacePath = path.relative(realpathSync.native(root), realpathSync.native(packageDir));
   if (path.isAbsolute(workspacePath) || workspacePath === '..' || workspacePath.startsWith(`..${path.sep}`)) {
     throw new Error('The package must be inside the Git repository.');
   }

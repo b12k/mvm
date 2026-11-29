@@ -1,5 +1,5 @@
 import { expect, test } from '@rstest/core';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -73,6 +73,23 @@ test('compares exact package tags and workspace paths in the supplied git root',
     expect(checkHasGitChanges({ name: 'ui', packageDir, root })).toBe(true);
   } finally {
     await rm(root, { force: true, recursive: true });
+  }
+});
+
+test('compares a package reached through a different path to the Git root', async () => {
+  const fixture = await mkdtemp(path.join(os.tmpdir(), 'mvm-git-path-'));
+  try {
+    const root = path.join(fixture, 'repo');
+    const alias = path.join(fixture, 'repo-alias');
+    await writeFixture(root, 'app/index.txt', 'Original');
+    runGit(['init', '-q'], root);
+    commit(root, 'First release');
+    runGit(['tag', 'app-v1.0.0'], root);
+    await symlink(root, alias, 'junction');
+
+    expect(checkHasGitChanges({ name: 'app', packageDir: path.join(alias, 'app'), root })).toBe(false);
+  } finally {
+    await rm(fixture, { force: true, recursive: true });
   }
 });
 
