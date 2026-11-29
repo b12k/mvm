@@ -1,5 +1,6 @@
-export { lock } from './lock';
-export type { SkipConfig } from './skip';
-export { skip } from './skip';
-export type { UpdateConfig } from './update';
-export { update } from './update';
+export { seal } from './artifacts';
+export { changed } from './changed';
+export type { MvmConfig } from './config';
+export { defineConfig } from './config';
+export { pin, unpin } from './pin';
+export { propagate } from './propagate';
