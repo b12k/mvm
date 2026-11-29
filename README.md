@@ -102,9 +102,9 @@ await changed({ name: '@example/web', source: 'git' }); // Check only Git for a 
 await changed({ name: '@example/web', source: 'artifacts' }); // Check only artifacts for a named package.
 
 await propagate(); // Use the current package and its manifest version.
-await propagate('@example/core'); // Use a named package and its manifest version.
-await propagate(undefined, '2.0.0'); // Override the current package's version.
-await propagate('@example/core', '2.0.0'); // Override a named package's version.
+await propagate({ name: '@example/core' }); // Use a named package and its manifest version.
+await propagate({ version: '2.0.0' }); // Override the current package's version.
+await propagate({ name: '@example/core', version: '2.0.0' }); // Override a named package's version.
 
 await seal(); // Save the current package's artifact hash.
 await seal('@example/core'); // Save a named package's artifact hash.

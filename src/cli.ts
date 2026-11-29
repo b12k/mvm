@@ -18,10 +18,6 @@ interface NameOptions {
 
 type PinOptions = ErrorOptions & NonNullable<Parameters<typeof pin>[0]>;
 
-interface PropagateOptions extends NameOptions {
-  version?: string;
-}
-
 const LOCK_ERROR_OPTION = ['-e, --error', 'exit with code 1 if mvm.lock is missing or no file changed'] as const;
 
 function getResultCode(hasChanges: boolean) {
@@ -50,7 +46,7 @@ program
   .description('record a released version in downstream mvm.lock files')
   .option('-n, --name <name>', 'package name (defaults to the current package)')
   .option('-v, --version <version>', 'version to record (defaults to the package.json version)')
-  .action(({ name, version }: PropagateOptions) => propagate(name, version));
+  .action(propagate);
 
 program
   .command('seal')
