@@ -1,6 +1,6 @@
 {
   "name": "@b12k/mvm",
-  "version": "0.0.11",
+  "version": "1.0.0",
   "description": "Monorepo versions manager",
   "keywords": [
     "monorepo",
