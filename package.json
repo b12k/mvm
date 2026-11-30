@@ -51,7 +51,6 @@
     "husky:commit-msg": "commitlint",
     "husky:pre-commit": "lint-staged",
     "husky:pre-push": "branch-name-lint",
-    "prepack": "run-p check build",
     "prepare": "husky",
     "release": "release-it",
     "test": "rstest run"
