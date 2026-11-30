@@ -23,22 +23,22 @@ jobs:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
+      actions: read
+      contents: read
       pull-requests: read
     outputs:
-      merged: ${{ steps.detect.outputs.merged }}
+      checked: ${{ steps.detect.outputs.checked }}
     steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions/detect-pr-merge
       - id: detect
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          merged=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq \
-            "any(.[]; .merged_at != null and .merge_commit_sha == \"$GITHUB_SHA\" and .base.ref == \"$GITHUB_REF_NAME\")") || exit 0
-          echo "merged=$merged" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/detect-pr-merge
 
   check:
     needs: pr
-    # The master ruleset requires Check before merging a PR.
-    if: ${{ !cancelled() && needs.pr.outputs.merged != 'true' }}
+    if: ${{ !cancelled() && needs.pr.outputs.checked != 'true' }}
     permissions:
       contents: read
     uses: ./.github/workflows/check.yml
@@ -46,7 +46,7 @@ jobs:
   release:
     name: Release
     needs: [pr, check]
-    if: ${{ !cancelled() && (needs.pr.outputs.merged == 'true' || needs.check.result == 'success') }}
+    if: ${{ !cancelled() && (needs.pr.outputs.checked == 'true' || needs.check.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
