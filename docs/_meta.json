@@ -1,0 +1,11 @@
+[
+  { "type": "section-header", "label": "Guides" },
+  "index",
+  "single-package",
+  "monorepo",
+  "turborepo",
+  { "type": "section-header", "label": "Reference" },
+  "cli",
+  "configuration",
+  "api"
+]
