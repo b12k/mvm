@@ -2,6 +2,8 @@
 
 ![Monorepo Versions Manager logo](./logo.png)
 
+[Documentation](https://mvm.b12k.com)
+
 MVM compares build artifacts with a saved baseline in single-package Git repositories and
 monorepos. Use it to skip actions when the output is unchanged. For example, skip publishing to
 npm when `dist/` is unchanged, or skip pushing a container image to a registry when its digest
