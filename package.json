@@ -74,7 +74,7 @@
     "commitlint": "21.3.0",
     "eslint-plugin-perfectionist": "5.14.0",
     "husky": "9.1.7",
-    "lint-staged": "17.7.0",
+    "lint-staged": "17.7.1",
     "npm-check-updates": "23.1.1",
     "npm-run-all2": "9.1.0",
     "oxfmt": "0.83.0",
