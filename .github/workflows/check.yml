@@ -16,6 +16,11 @@ jobs:
     # Keep the required check name while macOS arm64 runners are at capacity.
     runs-on: ${{ matrix.os == 'macos-latest' && 'macos-15-intel' || matrix.os }}
     steps:
+      - name: Configure Git line endings
+        if: runner.os == 'Windows'
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
