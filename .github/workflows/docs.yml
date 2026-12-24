@@ -15,17 +15,21 @@ on:
       - .github/workflows/docs.yml
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
-  group: pages
+  group: documentation
   cancel-in-progress: false
 
 jobs:
   build:
+    if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
