@@ -4,7 +4,14 @@ on:
   push:
     branches:
       - master
+    paths-ignore:
+      - 'docs/**'
+      - 'rspress.config.ts'
+      - '.github/**'
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: release
@@ -13,14 +20,13 @@ concurrency:
 env:
   GIT_USER_EMAIL: ${{ vars.GIT_USER_EMAIL }}
   GIT_USER_NAME: ${{ vars.GIT_USER_NAME }}
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   RELEASE_IT_PUSH_REPO: git@github.com:${{ github.repository }}.git
   PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN: false
 
 jobs:
   pr:
     name: Detect PR merge
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && !contains(github.event.head_commit.message, '[skip release]')
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -38,7 +44,10 @@ jobs:
 
   check:
     needs: pr
-    if: ${{ !cancelled() && needs.pr.outputs.checked != 'true' }}
+    if: >-
+      ${{ !cancelled() && github.ref_name == github.event.repository.default_branch &&
+      !contains(github.event.head_commit.message || '', '[skip release]') &&
+      needs.pr.outputs.checked != 'true' }}
     permissions:
       contents: read
     uses: ./.github/workflows/check.yml
@@ -46,17 +55,22 @@ jobs:
   release:
     name: Release
     needs: [pr, check]
-    if: ${{ !cancelled() && (needs.pr.outputs.checked == 'true' || needs.check.result == 'success') }}
+    if: >-
+      ${{ !cancelled() && github.ref_name == github.event.repository.default_branch &&
+      (needs.pr.outputs.checked == 'true' || needs.check.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
       id-token: write
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup pnpm
         uses: pnpm/setup@v2
